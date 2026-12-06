@@ -7,7 +7,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
 import Pagination from '../components/Pagination';
-import Tabs from '../components/Tabs';
+import Tabs, { TabPanel } from '../components/Tabs';
 import SearchInput from '../components/SearchInput';
 import BOMConfigModal from '../components/BOMConfigModal';
 import SerialBackfillModal from '../components/SerialBackfillModal';
@@ -514,6 +514,11 @@ export default function CataloguePage() {
             Swipe the list sideways to see price, stock and actions →
           </p>
 
+          {/* The tab bar points aria-controls at tabpanel-<id>; without this
+              wrapper those ids matched nothing and the page had no tabpanel at
+              all, so a screen reader could not tell which region a tab switches
+              (axe: aria-valid-attr-value). */}
+          <TabPanel id={view}>
           {loading ? (
             <LoadingState message="Loading the catalogue..." />
           ) : null}
@@ -597,6 +602,7 @@ export default function CataloguePage() {
               onPageChange={(next) => setParams({ page: next === 1 ? null : String(next) })}
             />
           ) : null}
+          </TabPanel>
         </article>
       </section>
 

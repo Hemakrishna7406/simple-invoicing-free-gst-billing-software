@@ -29,6 +29,35 @@ test.describe('Catalogue', () => {
     await expect(page.locator('h1')).toContainText('Products & Stock');
   });
 
+  // The view tabs say aria-controls="tabpanel-<id>". Those ids used to match
+  // nothing and the page had no role="tabpanel" at all, so a screen reader could
+  // not tell which region a tab switches (axe: aria-valid-attr-value). See #1516.
+  test('every view tab controls a panel that exists', async ({ authedPage: page }) => {
+    await clickNavLink(page, '/catalogue');
+
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveCount(3);
+
+    for (const id of ['all', 'low', 'inactive']) {
+      const tab = page.locator(`#tab-${id}`);
+      await expect(tab).toHaveAttribute('aria-controls', `tabpanel-${id}`);
+      // The panel the tab points at has to be in the document, not just named.
+      await expect(page.locator(`#tabpanel-${id}`)).toHaveCount(1);
+    }
+  });
+
+  test('the visible panel is labelled by the selected tab', async ({ authedPage: page }) => {
+    await clickNavLink(page, '/catalogue');
+
+    const panel = page.locator('[role="tabpanel"]');
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveAttribute('aria-labelledby', 'tab-all');
+
+    await page.locator('#tab-low').click();
+    await expect(page.locator('[role="tabpanel"]')).toHaveAttribute('aria-labelledby', 'tab-low');
+    await expect(page.locator('#tab-low')).toHaveAttribute('aria-selected', 'true');
+  });
+
   // ── Creating, editing and deleting ─────────────────────────────────────────
 
   test('creates a product through the new product modal', async ({ authedPage: page }) => {
