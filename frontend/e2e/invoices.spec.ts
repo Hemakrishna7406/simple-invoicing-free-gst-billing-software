@@ -22,10 +22,13 @@ test.describe('Invoices', () => {
    * Helper: set up a product, ledger, and inventory ready for invoicing.
    * Returns { sku, productName, ledgerName }.
    */
-  async function seedInvoiceData(page: import('@playwright/test').Page) {
+  async function seedInvoiceData(
+    page: import('@playwright/test').Page,
+    overrides: { productName?: string; ledgerName?: string } = {},
+  ) {
     const sku = uniqueSku();
-    const productName = `Inv-Prod ${sku}`;
-    const ledgerName = `Inv-Ledger-${Date.now().toString(36)}`;
+    const productName = overrides.productName ?? `Inv-Prod ${sku}`;
+    const ledgerName = overrides.ledgerName ?? `Inv-Ledger-${Date.now().toString(36)}`;
 
     // 1. Create product
     await clickNavLink(page, '/catalogue');
@@ -45,6 +48,25 @@ test.describe('Invoices', () => {
     await expectSuccess(page, 'Ledger created');
 
     return { sku, productName, ledgerName };
+  }
+
+  /** Bill a seeded product to a seeded ledger, through the composer. */
+  async function createSalesBill(
+    page: import('@playwright/test').Page,
+    sku: string,
+    ledgerName: string,
+    quantity = '5',
+  ) {
+    await clickNavLink(page, '/invoices');
+    await page.waitForTimeout(500);
+    await chooseVoucherType(page, 'sales');
+    await selectComboboxOption(page, 'invoice-ledger', ledgerName);
+    const productInputId =
+      (await page.locator('[id^="invoice-product-"]').first().getAttribute('id')) || 'invoice-product-1';
+    await selectComboboxOption(page, productInputId, sku);
+    await page.locator('[id^="invoice-quantity-"]').first().fill(quantity);
+    await page.click('button:has-text("Create invoice")');
+    await expectSuccess(page, /Invoice \S+ saved/);
   }
 
   /* Due date, supplier reference, reference notes, shipping address, round off,
@@ -181,6 +203,54 @@ test.describe('Invoices', () => {
 
     await openInvoiceFeed(page);
     await expect(page.locator('.invoice-compact-card', { hasText: ledgerName }).first()).toBeVisible();
+  });
+
+  // A customer or item name that is one unbroken string widened the whole card:
+  // at 390px it grew to about 960px and pushed Duplicate and Cancel off screen,
+  // and every other card in the list stretched with it (#1517).
+  //
+  // The long text goes in through the data, not through the DOM: overwriting
+  // textContent on a React-rendered node is fragile (a re-render restores the old
+  // text), and the phone failure is driven by a long *item* name.
+  test('a long unbroken name does not widen the feed card', async ({ authedPage: page }) => {
+    const normal = await seedInvoiceData(page);
+    await createSalesBill(page, normal.sku, normal.ledgerName);
+
+    const longLedger = 'Q'.repeat(250);
+    const longProduct = 'P'.repeat(120);
+    const long = await seedInvoiceData(page, {
+      ledgerName: longLedger,
+      productName: longProduct,
+    });
+    await createSalesBill(page, long.sku, long.ledgerName);
+
+    await openInvoiceFeed(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.invoice-compact-card').first()).toBeVisible();
+
+    // The page must not scroll sideways.
+    const pageOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(pageOverflow).toBeLessThanOrEqual(1);
+
+    // The card with the long names must fit the viewport. Comparing the card to
+    // its own content would not catch this: when the card grows to 960px its own
+    // content fits inside it, so scrollWidth - clientWidth is 0.
+    const longCard = page
+      .locator('.invoice-compact-card', { hasText: longLedger.slice(0, 20) })
+      .first();
+    const longBox = await longCard.boundingBox();
+    expect(longBox).not.toBeNull();
+    expect(longBox!.width).toBeLessThanOrEqual(390);
+
+    // A normal bill beside it keeps its normal width instead of stretching.
+    const normalCard = page
+      .locator('.invoice-compact-card', { hasText: normal.ledgerName })
+      .first();
+    const normalBox = await normalCard.boundingBox();
+    expect(normalBox).not.toBeNull();
+    expect(normalBox!.width).toBeLessThanOrEqual(390);
   });
 
   test('creates a purchase invoice', async ({ authedPage: page }) => {

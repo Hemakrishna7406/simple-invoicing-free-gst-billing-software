@@ -4527,6 +4527,13 @@ a.invoice-row {
 
 .invoice-feed-table__ledger {
   font-weight: 700;
+  /* Without this a long name pushes Amount, Type and Status off screen. */
+  min-width: 10rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .invoice-feed-table__meta {
@@ -4895,6 +4902,14 @@ a.invoice-row {
   margin: 0;
   font-size: 1rem;
   color: var(--text);
+  /* A name that is one unbroken string must neither widen the card nor run past
+     two lines, at any width — not only on a phone. Clamping here covers desktop
+     too; overflow-wrap breaks the word once the column has shrunk. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .invoice-compact-card__meta {
@@ -5339,7 +5354,7 @@ a.invoice-row {
   }
 
   .invoice-compact-card__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Phone: name, bill number, then badges, each on its own row. The badges no
@@ -5347,14 +5362,6 @@ a.invoice-row {
   .invoice-compact-card__head {
     flex-direction: column;
     gap: 8px;
-  }
-
-  .invoice-compact-card__ledger {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
   }
 
   .invoice-compact-card__number {
