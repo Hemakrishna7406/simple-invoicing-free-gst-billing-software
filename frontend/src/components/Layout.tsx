@@ -42,7 +42,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // the close button both land here, and without this focus stays on a node that
   // is now behind the overlay (or, for Escape, on the button being removed).
   useEffect(() => {
-    if (wasSidebarOpen.current && !sidebarOpen) sidebarToggleRef.current?.focus();
+    if (wasSidebarOpen.current && !sidebarOpen) {
+      sidebarToggleRef.current?.focus({ preventScroll: true });
+    }
     wasSidebarOpen.current = sidebarOpen;
   }, [sidebarOpen]);
   useEscapeClose(closeSidebar);

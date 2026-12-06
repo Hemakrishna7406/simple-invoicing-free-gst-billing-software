@@ -30,7 +30,7 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
   const currentSection = sectionIdForPath(location.pathname);
   const restoreDrawerAfterCompanyDialog = useRef(false);
   const asideRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   // Same key as the route guard, so saving the company (which invalidates it)
   // flips this back without a reload.
@@ -63,13 +63,13 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
     return () => mobile.removeEventListener('change', sync);
   }, [isOpen]);
 
-  // Opening the drawer moves focus into it. Without this the next Tab continues
-  // from the toggle and lands on the header behind the overlay, so focus never
-  // enters the menu that just opened.
+  // Opening the drawer puts focus on the first link (Overview), so the next Tab
+  // moves down the list. Focusing the close button instead would leave Tab going
+  // to the second link with Overview skipped — the issue asks for the first link.
   useEffect(() => {
     if (!isOpen) return;
     if (!window.matchMedia('(max-width: 767px)').matches) return;
-    closeButtonRef.current?.focus();
+    navRef.current?.querySelector('a')?.focus();
   }, [isOpen]);
 
   // Arriving inside a section opens it. Manual toggles are left alone: this
@@ -135,7 +135,6 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
     >
       <div className="sidebar__header">
         <button
-          ref={closeButtonRef}
           className="sidebar__close"
           onClick={onClose}
           aria-label="Close navigation"
@@ -164,7 +163,7 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
         </button>
       </div>
 
-      <nav className="sidebar__nav" id="sidebar-nav" aria-label="Sidebar navigation">
+      <nav ref={navRef} className="sidebar__nav" id="sidebar-nav" aria-label="Sidebar navigation">
         {setupRequired && (
           <p className="sidebar__setup-note" role="note">
             Save your company details to open the rest of the app.
