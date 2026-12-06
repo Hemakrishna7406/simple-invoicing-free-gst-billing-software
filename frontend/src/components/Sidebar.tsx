@@ -29,6 +29,8 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
   const navigate = useNavigate();
   const currentSection = sectionIdForPath(location.pathname);
   const restoreDrawerAfterCompanyDialog = useRef(false);
+  const asideRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Same key as the route guard, so saving the company (which invalidates it)
   // flips this back without a reload.
@@ -41,6 +43,34 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
   const entries = visiblePrimaryNav(isAdmin, canManagePlatform, companyQuery.data?.enable_tcs === true);
 
   // Escape-to-close lives in Layout, which owns the drawer state.
+
+  // The drawer and the desktop rail are the same element: below 768px it is
+  // translated off screen and "closed", above it is always visible and `isOpen`
+  // stays false. So `inert` cannot follow `isOpen` alone — doing that would take
+  // the entire navigation out of the page on a laptop. It is applied only while
+  // the off-screen drawer is closed, which is what removes its 19 tab stops from
+  // the keyboard and from screen readers.
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    const mobile = window.matchMedia('(max-width: 767px)');
+    const sync = () => {
+      if (mobile.matches && !isOpen) aside.setAttribute('inert', '');
+      else aside.removeAttribute('inert');
+    };
+    sync();
+    mobile.addEventListener('change', sync);
+    return () => mobile.removeEventListener('change', sync);
+  }, [isOpen]);
+
+  // Opening the drawer moves focus into it. Without this the next Tab continues
+  // from the toggle and lands on the header behind the overlay, so focus never
+  // enters the menu that just opened.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (!window.matchMedia('(max-width: 767px)').matches) return;
+    closeButtonRef.current?.focus();
+  }, [isOpen]);
 
   // Arriving inside a section opens it. Manual toggles are left alone: this
   // only fires when the path changes, so a section the user opened by hand
@@ -99,11 +129,13 @@ export default function Sidebar({ isOpen = false, onClose, onOpen }: SidebarProp
 
   return (
     <aside
+      ref={asideRef}
       className={`sidebar${isOpen ? ' sidebar--open' : ''}`}
       {...(isOpen ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Navigation drawer' } : {})}
     >
       <div className="sidebar__header">
         <button
+          ref={closeButtonRef}
           className="sidebar__close"
           onClick={onClose}
           aria-label="Close navigation"
