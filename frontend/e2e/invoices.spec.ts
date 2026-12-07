@@ -67,6 +67,10 @@ test.describe('Invoices', () => {
     await page.locator('[id^="invoice-quantity-"]').first().fill(quantity);
     await page.click('button:has-text("Create invoice")');
     await expectSuccess(page, /Invoice \S+ saved/);
+    // Every save opens the invoice preview. Without closing it the next
+    // createSalesBill call cannot reach the sidebar, so the test dies before it
+    // asserts anything (Vikram, review on #1523).
+    await page.getByRole('button', { name: 'Close invoice preview' }).click();
   }
 
   /* Due date, supplier reference, reference notes, shipping address, round off,
