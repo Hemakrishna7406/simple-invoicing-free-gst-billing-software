@@ -5019,6 +5019,11 @@ a.invoice-row {
 .invoice-compact-card__item {
   font-size: 0.8rem;
   color: var(--text);
+  /* An item name that is one unbroken string stayed on a single line and made
+     the item element about 956px wide, so it was cut off with no ellipsis and
+     never wrapped (#1517, spec point 2). The list already scrolls past 72px, so
+     wrapping onto more lines costs nothing. */
+  overflow-wrap: anywhere;
 }
 
 .invoice-compact-card__side {

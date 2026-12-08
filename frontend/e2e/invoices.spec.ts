@@ -249,6 +249,19 @@ test.describe('Invoices', () => {
     expect(longBox).not.toBeNull();
     expect(longBox!.width).toBeLessThanOrEqual(390);
 
+    // The item name must wrap too, not just the customer name. Without
+    // overflow-wrap on .invoice-compact-card__item the item sits on one line
+    // about 956px wide: it is clipped with no ellipsis, and the card only looks
+    // right because the item overflows invisibly inside it (#1517, point 2).
+    const longItem = longCard.locator('.invoice-compact-card__item').first();
+    const itemBox = await longItem.boundingBox();
+    expect(itemBox).not.toBeNull();
+    expect(itemBox!.width).toBeLessThanOrEqual(390);
+    const itemLine = await longItem.evaluate(
+      (el) => parseFloat(getComputedStyle(el).lineHeight) || 16,
+    );
+    expect(itemBox!.height).toBeGreaterThan(itemLine);
+
     // A normal bill beside it keeps its normal width instead of stretching.
     const normalCard = page
       .locator('.invoice-compact-card', { hasText: normal.ledgerName })
